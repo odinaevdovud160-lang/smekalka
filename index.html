@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пазлик</title>
+<style>
+body{margin:0;min-height:100vh;font-family:system-ui,sans-serif;background:linear-gradient(#3b82f6,#bae6fd) fixed;color:#1e3a8a;text-align:center;overflow-x:hidden}
+#game{max-width:400px;margin:auto;padding:16px}
+h1{font-size:38px;margin:10px 0;color:#fff;text-shadow:0 3px 0 #1d4ed8}
+h2,h3{margin:8px 0}
+.cloud{position:fixed;left:-250px;background:#fff;border-radius:99px;opacity:.9;z-index:-1;animation:drift 60s linear infinite}
+.cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.cloud::before{width:50%;height:160%;top:-70%;left:15%}
+.cloud::after{width:35%;height:120%;top:-45%;right:15%}
+@keyframes drift{to{transform:translateX(calc(100vw + 500px))}}
+.card{background:rgba(255,255,255,.8);border-radius:20px;padding:16px;margin:12px 0;text-align:left}
+button{font:inherit;border:0;border-radius:14px;padding:12px 18px;margin:4px;background:#facc15;color:#78350f;font-weight:700;cursor:pointer;box-shadow:0 4px 0 #ca8a04}
+button:active{transform:translateY(3px);box-shadow:none}
+button:disabled{opacity:.4}
+.big{display:block;width:100%;font-size:20px;padding:18px;margin:12px 0}
+.pill{display:inline-block;background:#fff;padding:6px 14px;border-radius:99px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.grid button{margin:0;padding:12px 0}
+.bar{height:14px;background:#dbeafe;border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#facc15,#f97316)}
+.eq{font-size:26px;margin:10px 0;display:flex;justify-content:center;align-items:center;gap:8px}
+.cell{min-width:56px;background:#fff;border:3px solid #facc15}
+.cell.sel{outline:4px solid #3b82f6}
+.cell.bad{background:#fca5a5}
+.click{width:170px;height:170px;border-radius:50%;font-size:24px;box-shadow:0 8px 0 #ca8a04}
+.click:active{transform:translateY(6px);box-shadow:0 2px 0 #ca8a04}
+</style>
+</head>
+<body>
+<div class="cloud" style="top:6%;width:140px;height:40px"></div>
+<div class="cloud" style="top:30%;width:200px;height:55px;animation-duration:90s;animation-delay:-30s"></div>
+<div class="cloud" style="top:68%;width:120px;height:35px;animation-duration:75s;animation-delay:-50s"></div>
+<div id="game"></div>
+<script>
+const T = {
+  ru: { title:"Пазлик", hints:"Подсказки", math:"Математический пазл", pair:"Найди пару", spd:"Умножение на скорость", clk:"Кликер", help:"Как играть", menu:"Меню",
+    mode:"Выбери тип примеров:", choose:"Выбери сложность:", easy:"Лёгкий", medium:"Средний", hard:"Тяжёлый",
+    pm:"Сложение и вычитание", mul:"Умножение", check:"Проверить", right:"Верно!", err:"Есть ошибки, попробуй ещё 🙂",
+    lvl:"уровень", back:"Назад", hint:"Подсказка", hintAd:"Подсказка (реклама)", earn:"Заработать в кликере",
+    ad:"Здесь будет реклама. Посмотрели?", tapInfo:"Каждые 50 нажатий — бесплатная подсказка!", tap:"ЖМИ!",
+    streak:"Без подсказок подряд", plus1:"🎉 +1 подсказка!", gift:"🎁 +1 подсказка за {n} уровней без подсказок!", next:"Следующий уровень",
+    timeup:"Время вышло!", score:"Очки", best:"Рекорд", again:"Ещё раз", allpairs:"Все пары найдены!", moves:"Ходы",
+    how:"Математический пазл: нажми «?» и набери число, чтобы пример стал верным. Найди пару: открывай по две карточки. Умножение: за 30 секунд ответь на как можно больше примеров. Бесплатные подсказки: каждые 50 нажатий в кликере и уровни подряд без подсказок. Игра работает без интернета." },
+  en: { title:"Puzlik", hints:"Hints", math:"Math puzzle", pair:"Find the pair", spd:"Speed multiplication", clk:"Clicker", help:"How to play", menu:"Menu",
+    mode:"Choose the type:", choose:"Choose difficulty:", easy:"Easy", medium:"Medium", hard:"Hard",
+    pm:"Addition & subtraction", mul:"Multiplication", check:"Check", right:"Correct!", err:"There are mistakes, try again 🙂",
+    lvl:"level", back:"Back", hint:"Hint", hintAd:"Hint (ad)", earn:"Earn in the clicker",
+    ad:"An ad will be here. Watched it?", tapInfo:"Every 50 taps — a free hint!", tap:"TAP!",
+    streak:"Levels in a row without hints", plus1:"🎉 +1 hint!", gift:"🎁 +1 hint for {n} levels without hints!", next:"Next level",
+    timeup:"Time's up!", score:"Score", best:"Best", again:"Again", allpairs:"All pairs found!", moves:"Moves",
+    how:"Math puzzle: tap \"?\" and type the number that makes the equation true. Find the pair: open two cards at a time. Multiplication: answer as many as you can in 30 seconds. Free hints: every 50 taps in the clicker and levels in a row without hints. The game works offline." },
+  tg: { title:"Пазлик", hints:"Маслиҳатҳо", math:"Пазли математикӣ", pair:"Ҷуфтро ёб", spd:"Зарб бо суръат", clk:"Кликер", help:"Тарзи бозӣ", menu:"Меню",
+    mode:"Намуди мисолҳоро интихоб кун:", choose:"Душвориро интихоб кун:", easy:"Осон", medium:"Миёна", hard:"Мушкил",
+    pm:"Ҷамъ ва тарҳ", mul:"Зарб", check:"Санҷидан", right:"Дуруст!", err:"Хато ҳаст, боз кӯшиш кун 🙂",
+    lvl:"сатҳ", back:"Бозгашт", hint:"Маслиҳат", hintAd:"Маслиҳат (реклама)", earn:"Дар кликер ба даст овар",
+    ad:"Дар ин ҷо реклама мешавад. Дидед?", tapInfo:"Ҳар 50 пахш — як маслиҳати ройгон!", tap:"ПАХШ!",
+    streak:"Бе маслиҳат пай дар пай", plus1:"🎉 +1 маслиҳат!", gift:"🎁 +1 маслиҳат барои {n} сатҳ бе маслиҳат!", next:"Сатҳи оянда",
+    timeup:"Вақт тамом шуд!", score:"Хол", best:"Рекорд", again:"Боз як бор", allpairs:"Ҳамаи ҷуфтҳо ёфт шуданд!", moves:"Ҳаракатҳо",
+    how:"Пазли математикӣ: ба «?» пахш кун ва рақамеро бинавис, ки мисол дуруст шавад. Ҷуфтро ёб: ҳар дафъа ду корт кушо. Зарб: дар 30 сония ба мисолҳои бештар ҷавоб деҳ. Маслиҳати ройгон: ҳар 50 пахш дар кликер ва сатҳҳо бе маслиҳат. Бозӣ бе интернет кор мекунад." }
+};
+const root = document.getElementById("game");
+const CFG = {
+  easy:   { e: "🟢", max: 10,  mf: 5,  rows: 3, need: 10 },
+  medium: { e: "🟡", max: 50,  mf: 9,  rows: 4, need: 7 },
+  hard:   { e: "🔴", max: 100, mf: 12, rows: 5, need: 5 }
+};
+let S = { lang: "ru", hints: 3, clicks: 0, done: {}, streak: {}, best: {} };
+try { const x = JSON.parse(localStorage.getItem("puzlik")); if (x) S = Object.assign(S, x); } catch (e) {}
+["pm", "mul"].forEach(m => Object.keys(CFG).forEach(d => {
+  S.done[m + "_" + d] = S.done[m + "_" + d] || 0;
+  S.streak[m + "_" + d] = S.streak[m + "_" + d] || 0;
+}));
+const save = () => { try { localStorage.setItem("puzlik", JSON.stringify(S)); } catch (e) {} };
+const t = k => T[S.lang][k];
+let mode, diff, level, rows, sel = 0, msg = "", used = false;
+let cards = [], open = [], moves = 0, lock = false, inMem = false;
+let sc = 0, tl = 30, timer = null, q = 0;
+const K = () => mode + "_" + diff;
+
+const show = h => { root.innerHTML = h; };
+const bar = () => `<p><span class="pill">💡 ${t("hints")}: ${S.hints}</span></p>`;
+const back = a => `<p><button data-a="${a}">← ${t("back")}</button></p>`;
+
+function home() {
+  const L = { ru: "RU", en: "EN", tg: "TJ" };
+  show(`<p>${Object.keys(L).map(l => `<button data-a="lang" data-v="${l}" style="padding:6px 12px;${S.lang === l ? "" : "opacity:.6"}">${L[l]}</button>`).join("")}</p>
+    <h1>🧩 ${t("title")}</h1>${bar()}
+    <button class="big" data-a="math">➕ ${t("math")}</button>
+    <button class="big" data-a="gmem">🃏 ${t("pair")}</button>
+    <button class="big" data-a="gspd">⚡ ${t("spd")}</button>
+    <button class="big" data-a="clk">👆 ${t("clk")}</button>
+    <button class="big" data-a="help">❓ ${t("help")}</button>`);
+}
+
+function help() {
+  show(`<h2>❓ ${t("help")}</h2><div class="card"><p>${t("how")}</p></div><button data-a="home">← ${t("menu")}</button>`);
+}
+
+function clicker() {
+  const n = S.clicks % 50;
+  show(`${bar()}<div class="card" style="text-align:center"><p>${t("tapInfo")}</p>
+    <div class="bar"><i style="width:${n * 2}%"></i></div><p>${n} / 50</p><p>${msg}</p>
+    <button class="click" data-a="tap">${t("tap")}</button></div>
+    <button data-a="home">← ${t("menu")}</button>`);
+}
+
+function gmenu(g) {
+  show(`<h2>${g === "mem" ? "🃏 " + t("pair") : "⚡ " + t("spd")}</h2>${bar()}<p>${t("choose")}</p>` +
+    Object.keys(CFG).map(d => `<button class="big" data-a="${g}" data-v="${d}">${CFG[d].e} ${t(d)}${g === "spd" ? " · 🏆 " + (S.best["spd_" + d] || 0) : ""}</button>`).join("") +
+    `<button data-a="home">← ${t("menu")}</button>`);
+}
+
+/* ---- Найди пару ---- */
+const EM = ["🐱", "🐶", "🐸", "🦁", "🐼", "🐵", "🐰", "🦊", "🐯", "🐷"];
+const shuf = a => a.slice().sort(() => Math.random() - 0.5);
+function mstart() {
+  const n = { easy: 4, medium: 6, hard: 8 }[diff];
+  const p = shuf(EM).slice(0, n);
+  cards = shuf(p.concat(p)).map(e => ({ e, s: 0 }));
+  open = []; moves = 0; lock = false; inMem = true; mem();
+}
+function mem() {
+  show(`${bar()}<h3>🃏 ${t("moves")}: ${moves}</h3><div class="grid" style="grid-template-columns:repeat(4,1fr)">` +
+    cards.map((c, i) => `<button data-a="c" data-v="${i}" style="height:68px;font-size:30px;margin:0">${c.s ? c.e : "❓"}</button>`).join("") +
+    "</div>" + back("gmem"));
+}
+function memWin() {
+  inMem = false;
+  show(`${bar()}<h2>🎉 ${t("allpairs")}</h2><p>${t("moves")}: ${moves}</p>
+    <button class="big" data-a="mem" data-v="${diff}">${t("again")}</button>` + back("gmem"));
+}
+
+/* ---- Умножение на скорость ---- */
+function sstart() {
+  sc = 0; tl = 30; clearInterval(timer);
+  timer = setInterval(() => {
+    tl--;
+    const el = document.getElementById("tm"); if (el) el.textContent = tl;
+    if (tl <= 0) { clearInterval(timer); send(); }
+  }, 1000);
+  snext();
+}
+function snext() {
+  const f = CFG[diff].mf, r = () => 2 + Math.floor(Math.random() * (f - 1));
+  const a = r(), b = r(), ans = a * b; q = ans;
+  const o = [ans];
+  while (o.length < 4) { const w = ans + Math.floor(Math.random() * 9) - 4; if (w > 0 && !o.includes(w)) o.push(w); }
+  show(`${bar()}<p><span class="pill">⏱️ <span id="tm">${tl}</span></span> <span class="pill">⭐ ${sc}</span></p>
+    <div class="card" style="text-align:center"><div class="eq" style="font-size:42px">${a} × ${b} = ?</div></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr">` +
+    shuf(o).map(x => `<button data-a="o" data-v="${x}" style="padding:22px;font-size:26px;margin:0">${x}</button>`).join("") + "</div>");
+}
+function send() {
+  const k = "spd_" + diff;
+  if (sc > (S.best[k] || 0)) S.best[k] = sc;
+  save();
+  show(`${bar()}<h2>⏱️ ${t("timeup")}</h2><p style="font-size:26px">⭐ ${t("score")}: ${sc}</p><p>🏆 ${t("best")}: ${S.best[k]}</p>
+    <button class="big" data-a="spd" data-v="${diff}">${t("again")}</button>` + back("gspd"));
+}
+
+/* ---- Математический пазл ---- */
+function mmenu() {
+  show(`<h1>➕ ${t("math")}</h1>${bar()}<p>${t("mode")}</p>
+    <button class="big" data-a="m" data-v="pm">➕➖ ${t("pm")}</button>
+    <button class="big" data-a="m" data-v="mul">✖️ ${t("mul")}</button>
+    <button data-a="home">← ${t("menu")}</button>`);
+}
+
+function dmenu() {
+  show(`<h2>${t(mode)}</h2>${bar()}<p>${t("choose")}</p>` + Object.keys(CFG).map(d =>
+    `<button class="big" data-a="d" data-v="${d}">${CFG[d].e} ${t(d)} (${S.done[mode + "_" + d]}/100)</button>`).join("") + back("math"));
+}
+
+function levels() {
+  const c = CFG[diff];
+  let h = `${bar()}<h3>${c.e} ${t(diff)} · ${t(mode)}</h3><p>${t("streak")}: ${S.streak[K()]} / ${c.need} 🎁</p><div class="grid">`;
+  for (let i = 1; i <= 100; i++) {
+    const ok = i <= S.done[K()] + 1;
+    h += `<button ${ok ? `data-a="l" data-v="${i}"` : "disabled"}>${i}</button>`;
+  }
+  show(h + "</div>" + back("dmenu"));
+}
+
+function rng(seed) {
+  return function () {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function gen() {
+  const c = CFG[diff], r = rng(level * 97 + c.max + (mode === "mul" ? 7 : 0));
+  const p = 0.4 + 0.6 * level / 100;
+  const m = Math.max(5, Math.round(c.max * p)), f = Math.max(3, Math.round(c.mf * p));
+  const ri = (a, b) => a + Math.floor(r() * (b - a + 1));
+  rows = [];
+  for (let i = 0; i < c.rows; i++) {
+    let a, b, op, res;
+    if (mode === "mul") { a = ri(2, f); b = ri(2, f); op = "×"; res = a * b; }
+    else {
+      a = ri(1, m); b = ri(1, m); op = r() < 0.5 ? "+" : "−";
+      if (op === "−" && b > a) { const x = a; a = b; b = x; }
+      res = op === "+" ? a + b : a - b;
+    }
+    rows.push({ v: [a, b, res], op, k: ri(0, 2), inp: "", bad: false });
+  }
+  sel = 0; msg = ""; used = false;
+}
+
+function play() {
+  let h = `${bar()}<h3>${CFG[diff].e} ${t(diff)} · ${t("lvl")} ${level}</h3><div class="card" style="text-align:center">`;
+  rows.forEach((r, i) => {
+    const c = j => j === r.k
+      ? `<button class="cell${i === sel ? " sel" : ""}${r.bad ? " bad" : ""}" data-a="s" data-v="${i}">${r.inp || "?"}</button>`
+      : `<b>${r.v[j]}</b>`;
+    h += `<div class="eq">${c(0)}<span>${r.op}</span>${c(1)}<span>=</span>${c(2)}</div>`;
+  });
+  h += '</div><div class="grid">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n =>
+    `<button data-a="n" data-v="${n}">${n}</button>`).join("") + "</div>";
+  h += `<p>${msg}</p><button data-a="del">⌫</button><button data-a="ok">✅ ${t("check")}</button>
+    <button data-a="hint">${S.hints > 0 ? "💡 " + t("hint") : "📺 " + t("hintAd")}</button>
+    ${S.hints < 1 ? `<p><button data-a="clk">👆 ${t("earn")}</button></p>` : ""}` + back("levels");
+  show(h);
+}
+
+function showAd(done) {
+  if (confirm(t("ad"))) done();
+}
+
+root.onclick = e => {
+  const b = e.target.closest("button");
+  if (!b || b.disabled) return;
+  const a = b.dataset.a, v = b.dataset.v;
+  if (a !== "o") clearInterval(timer);
+  if (a !== "c") inMem = false;
+  if (a === "lang") { S.lang = v; save(); return home(); }
+  if (a === "home") return home();
+  if (a === "help") return help();
+  if (a === "gmem") return gmenu("mem");
+  if (a === "gspd") return gmenu("spd");
+  if (a === "mem") { diff = v; return mstart(); }
+  if (a === "spd") { diff = v; return sstart(); }
+  if (a === "c") {
+    const i = +v; if (lock || cards[i].s) return;
+    cards[i].s = 1; open.push(i);
+    if (open.length === 2) {
+      moves++;
+      const x = open[0], y = open[1];
+      if (cards[x].e === cards[y].e) { open = []; if (cards.every(c => c.s)) return memWin(); }
+      else {
+        lock = true; mem();
+        setTimeout(() => { if (!inMem) return; cards[x].s = 0; cards[y].s = 0; open = []; lock = false; mem(); }, 700);
+        return;
+      }
+    }
+    return mem();
+  }
+  if (a === "o") { if (tl <= 0) return; if (+v === q) sc++; return snext(); }
+  if (a === "clk") { msg = ""; return clicker(); }
+  if (a === "tap") {
+    S.clicks++; msg = "";
+    if (S.clicks % 50 === 0) { S.hints++; msg = t("plus1"); }
+    save(); return clicker();
+  }
+  if (a === "math") return mmenu();
+  if (a === "m") { mode = v; return dmenu(); }
+  if (a === "dmenu") return dmenu();
+  if (a === "d") { diff = v; return levels(); }
+  if (a === "levels") return levels();
+  if (a === "l") { level = +v; gen(); return play(); }
+  if (a === "s") { sel = +v; return play(); }
+  if (a === "n") { const r = rows[sel]; r.inp = (r.inp + v).slice(0, 3); r.bad = false; return play(); }
+  if (a === "del") { const r = rows[sel]; r.inp = r.inp.slice(0, -1); r.bad = false; return play(); }
+  if (a === "hint") {
+    if (S.hints > 0) {
+      const r = rows[sel]; r.inp = String(r.v[r.k]); r.bad = false; S.hints--; used = true; save(); play();
+    } else showAd(() => { S.hints += 3; save(); play(); });
+    return;
+  }
+  if (a === "ok") {
+    let all = true;
+    rows.forEach(r => { r.bad = String(r.v[r.k]) !== r.inp; if (r.bad) all = false; });
+    if (!all) { msg = t("err"); return play(); }
+    const first = level > S.done[K()];
+    let extra = "";
+    if (first) {
+      if (used) S.streak[K()] = 0;
+      else {
+        S.streak[K()]++;
+        if (S.streak[K()] >= CFG[diff].need) {
+          S.hints++; S.streak[K()] = 0;
+          extra = `<p>${t("gift").replace("{n}", CFG[diff].need)}</p>`;
+        }
+      }
+    }
+    S.done[K()] = Math.max(S.done[K()], level); save();
+    show(`${bar()}<h2>🎉 ${t("right")}</h2>${extra}${level < 100 ? `<button class="big" data-a="next">${t("next")} ➡️</button>` : ""}` + back("levels"));
+    return;
+  }
+  if (a === "next") { level++; gen(); return play(); }
+};
+
+home();
+</script>
+<script src="extra.js"></script>
+<script src="extra2.js"></script>
+<script src="extra3.js"></script>
+<script src="extra4.js"></script>
+</body>
+</html>
