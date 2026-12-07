@@ -1,3 +1,4 @@
+https://odinaevdovud160-lang.github.io/smekalka/
 <img width="955" height="765" alt="Снимок экрана 2026-12-07 203417" src="https://github.com/user-attachments/assets/abc9c46d-156a-472f-8a7e-7e1b032d39ee" />
 <img width="979" height="785" alt="Снимок экрана 2026-12-07 203346" src="https://github.com/user-attachments/assets/a0ba8ccf-a811-43bb-85e6-a8f6063eb41b" />
 <img width="969" height="793" alt="Снимок экрана 2026-12-07 203237" src="https://github.com/user-attachments/assets/adc5aa19-2138-4cfe-b152-231e2e975494" />
